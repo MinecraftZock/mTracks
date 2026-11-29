@@ -25,6 +25,7 @@
     <string name="route">Route</string>
     <string name="detail">Detail</string>
     <string name="no_email_installed">There are no email clients installed</string>
+    <string name="no_browser_installed">No browser available to open this website</string>
     <string name="new_track">New track</string>
     <string name="coordinates">Coordinates</string>
     <string name="current_geo_location_unknown">Current geolocation unknown</string>
