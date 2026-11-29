@@ -35,6 +35,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
@@ -1195,18 +1196,16 @@ class FragmentTrackDetail : FragmentUpDown(), ImportTaskCompleteListener<String>
                 }
                 val intent = Intent(Intent.ACTION_VIEW)
                 intent.data = url.toUri()
-                if (intent.resolveActivity(activity.packageManager) != null) {
-                    try {
-                        activity.startActivity(intent)
-                    } catch (_: ActivityNotFoundException) {
-                        Timber.e("ActivityNotFoundException ACTION_VIEW not possible for%s", url)
-                        if (url.startsWith("http://")) {
-                            openWebSite(activity, urls.replace("http://", "https://"))
-                        }
+                try {
+                    activity.startActivity(intent)
+                } catch (e: ActivityNotFoundException) {
+                    Timber.e(e, "ACTION_VIEW not possible for %s", url)
+                    if (url.startsWith("http://")) {
+                        openWebSite(activity, url.replaceFirst("http://", "https://"))
+                    } else {
+                        Toast.makeText(activity, R.string.no_browser_installed, Toast.LENGTH_SHORT).show()
                     }
-
-                } else
-                    Timber.e("ACTION_VIEW not possible for %s", url)
+                }
             }
         }
 
@@ -1234,13 +1233,7 @@ class FragmentTrackDetail : FragmentUpDown(), ImportTaskCompleteListener<String>
                     intent.data = ("tel:" + sortItems[item]).toUri()
                     activity.startActivity(intent)
                 } else if (which == R.string.website) {
-                    var url = sortItems[item]
-                    if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                        url = "http://$url"
-                    }
-                    val i = Intent(Intent.ACTION_VIEW)
-                    i.data = url.toUri()
-                    activity.startActivity(i)
+                    openWebSite(activity, sortItems[item])
                 }
             }
             alertChoice = builder.create()
