@@ -39,6 +39,7 @@
     <string name="next">nächste</string>
     <string name="no">nein</string>
     <string name="no_email_installed">keine Email App vorhanden </string>
+    <string name="no_browser_installed">Kein Browser zum Öffnen dieser Website verfügbar</string>
     <string name="note">Notiz</string>
     <string name="notes">Notizen</string>
     <string name="open_days">Öffnungstage</string>
