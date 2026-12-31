@@ -568,7 +568,6 @@ class FragmentTrackList : FragmentBase(), LoaderManager.LoaderCallbacks<Cursor> 
                     LocationServices.getFusedLocationProviderClient(requireActivity()).lastLocation
                         .addOnSuccessListener(requireActivity()) { last ->
                             last?.let {
-                                it
                                 viewBinder?.setMyLocation(it)
                             }
                         }
