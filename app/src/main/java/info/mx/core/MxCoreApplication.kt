@@ -12,6 +12,7 @@ import info.hannes.commonlib.TrackingApplication.Companion.applicationScope
 import info.mx.comlib.prefs.CommLibPrefs
 import info.mx.core.koin.CoreKoinContext
 import info.mx.core.koin.coreModule
+import info.mx.core.ops.ImportIdlingResource
 import info.mx.core_generated.ops.AbstractOpPostRatingsOperation
 import info.mx.core_generated.ops.AbstractOpSyncFromServerOperation
 import info.mx.core_generated.prefs.MxPreferences
@@ -99,6 +100,10 @@ abstract class MxCoreApplication : MxAccessApplication() {
                     Ops.execute(intent)
                 } catch (e: IllegalStateException) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is android.app.ForegroundServiceStartNotAllowedException) {
+                        if (ImportIdlingResource.countingIdlingResource.isIdleNow) {
+                            ImportIdlingResource.diagnostics.updatePhase("scheduling sync")
+                            ImportIdlingResource.diagnostics.fail(e)
+                        }
                         Timber.w("doSync skipped: foreground service not allowed from background on Android 12+")
                     } else {
                         throw e

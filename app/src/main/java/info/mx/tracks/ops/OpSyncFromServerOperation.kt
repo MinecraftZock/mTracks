@@ -115,17 +115,22 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
 
         val webClient = MxCoreApplication.mxInfo
         ImportIdlingResource.increment()
+        val diagnostics = ImportIdlingResource.diagnostics
+        diagnostics.start()
 
         try {
             val trackCount = SQuery.newQuery().count(Tracks.CONTENT_URI)
             if (trackCount == 0) {
+                diagnostics.updatePhase("importing bundled tracks")
                 doImportInitial()
             }
 
             var countryResult = ""
             if (NetworkHelper.isOnline(context.applicationContext)) {
+                diagnostics.updatePhase("uploading track stages and events")
                 doHandleTrackStage(context.applicationContext, webClient)
                 doPushEvents(webClient)
+                diagnostics.updatePhase("downloading tracks")
                 var gesImported = 0
                 var newImported = doSyncTracksBlock(context, args.updateProvider, gesImported, args.flavor)
                 while (newImported > 0) {
@@ -137,6 +142,7 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
                     doFixMissingCounty(context.applicationContext)
                     doHandleTrackStage(context.applicationContext, webClient)
                 }
+                diagnostics.updatePhase("building country table")
                 countryResult = doBuildCountryTableMechanoid(context.applicationContext)
                 imported = 0
                 Thread.sleep(4000)
@@ -145,13 +151,18 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
                     calcDistance(context.applicationContext, lastKnown!!)
                 }
 
+                diagnostics.updatePhase("syncing pictures")
                 doSyncPictures(context, args.updateProvider)
                 imported = 0
+                diagnostics.updatePhase("syncing ratings")
                 doSyncRatings(context, args.updateProvider)
                 imported = 0
+                diagnostics.updatePhase("syncing series")
                 doSyncSeries(context, args.updateProvider)
                 imported = 0
+                diagnostics.updatePhase("syncing events")
                 doSyncEvents(context, webClient, args.updateProvider)
+                diagnostics.updatePhase("finishing sync")
                 doPushNetworkErrorsAtOnce(webClient)
 
                 val intentM = AbstractOpPostImagesOperation.newIntent()
@@ -160,6 +171,9 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
                 doCleanFromDecline()
 
                 MxPreferences.instance.edit().putLastSyncTime(System.currentTimeMillis()).apply()
+                diagnostics.updatePhase("sync completed")
+            } else {
+                diagnostics.updatePhase("sync skipped: device reported no network connection")
             }
             LoggingHelper.setMessage("")
             val bundle = Bundle()
@@ -167,6 +181,7 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
             ImportIdlingResource.decrement()
             return OperationResult.ok(bundle)
         } catch (e: ServiceException) {
+            diagnostics.fail(e)
             Timber.e(e)
             LoggingHelper.setMessage("")
             if (MxCoreApplication.isAdmin) {
@@ -176,6 +191,7 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
             ImportIdlingResource.decrement()
             return OperationResult.error(e)
         } catch (e: Exception) {
+            diagnostics.fail(e)
             Timber.e(e)
             LoggingHelper.setMessage("")
             if (MxCoreApplication.isAdmin) {
@@ -214,6 +230,7 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
                     )
                 }
             } catch (e: Exception) {
+                ImportIdlingResource.diagnostics.recordError(e)
                 Timber.e(e)
             }
         }
@@ -270,6 +287,7 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
             }
             zipFileTmp.delete()
         } catch (e: IOException) {
+            ImportIdlingResource.diagnostics.recordError(e)
             Timber.e(e)
         } finally {
             try {
@@ -366,6 +384,9 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
             LoggingHelper.setMessage("") // SyncPictures is also called from pushImages, so we need to clear the message here
             Timber.i("$opName all ${(if (picturesResponse.body() != null) picturesResponse.body()!!.size else 0)} updated: $zlrUpdated")
         } catch (e: Exception) {
+            if (ImportIdlingResource.diagnostics.phase == "syncing pictures") {
+                ImportIdlingResource.diagnostics.recordError(e)
+            }
             if (isAdminOrDebug) {
                 Toast.makeText(context.applicationContext, "${this.javaClass.name} ${e.message}", Toast.LENGTH_LONG).show()
             }
@@ -471,6 +492,7 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
                 doStagesReceiveNew(webClient)
             }
         } catch (ex: Exception) {
+            ImportIdlingResource.diagnostics.recordError(ex)
             Timber.e(ex)
         }
 
@@ -840,9 +862,11 @@ class OpSyncFromServerOperation : AbstractOpSyncFromServerOperation(), KoinCompo
             Timber.i("$opName from $maxCreated overall ${(if (tracksResponse.body() != null) tracksResponse.body()!!.size else 0)}")
 
         } catch (e: SocketTimeoutException) {
+            ImportIdlingResource.diagnostics.recordError(e)
             Timber.w("${e.javaClass.simpleName} ${e.message}")
             res = 0
         } catch (e: UnknownHostException) {
+            ImportIdlingResource.diagnostics.recordError(e)
             Timber.w("${e.javaClass.simpleName} ${e.message}")
             res = 0
         } catch (e: Exception) {

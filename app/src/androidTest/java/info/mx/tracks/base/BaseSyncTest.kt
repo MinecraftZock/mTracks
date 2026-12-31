@@ -99,16 +99,20 @@ abstract class BaseSyncTest<T : AppCompatActivity> {
 
         // An idle import can also mean a failed import; require the success marker and countries.
         val deadline = SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(4)
-        while (MxPreferences.instance.lastSyncTime == 0L ||
-            !ImportIdlingResource.countingIdlingResource.isIdleNow ||
-            SQuery.newQuery().count(Country.CONTENT_URI) <= 2
-        ) {
+        while (true) {
+            val lastSyncTime = MxPreferences.instance.lastSyncTime
+            val importIdle = ImportIdlingResource.countingIdlingResource.isIdleNow
+            val countryCount = SQuery.newQuery().count(Country.CONTENT_URI)
+            if (lastSyncTime != 0L && importIdle && countryCount > 2)
+                break
+            val diagnostics = ImportIdlingResource.diagnostics
             assertTrue(
-                "Screenshot setup requires a successful sync and a populated country table; check backend/import errors",
+                screenshotSyncFailureMessage(diagnostics, lastSyncTime, importIdle, countryCount),
                 SystemClock.elapsedRealtime() < deadline
             )
             SystemClock.sleep(100)
         }
+
         Espresso.onIdle()
 
         Tasks.await(locationClient.setMockLocation(munichLocation()), 10, TimeUnit.SECONDS)
@@ -311,3 +315,13 @@ abstract class BaseSyncTest<T : AppCompatActivity> {
         const val MUNICH_LONGITUDE = 11.5820
     }
 }
+
+internal fun screenshotSyncFailureMessage(
+    diagnostics: ImportIdlingResource.SyncDiagnostics,
+    lastSyncTime: Long,
+    importIdle: Boolean,
+    countryCount: Int
+): String =
+    "Screenshot setup requires a successful sync and a populated country table; " +
+        "phase=${diagnostics.phase}, firstError=${diagnostics.firstError ?: "none"}, " +
+        "lastSyncTime=$lastSyncTime, importIdle=$importIdle, countryCount=$countryCount"
