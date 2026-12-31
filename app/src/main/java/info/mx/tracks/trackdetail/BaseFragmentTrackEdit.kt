@@ -69,6 +69,9 @@ abstract class BaseFragmentTrackEdit : FragmentBase(), GoogleMap.OnMarkerDragLis
     private var pendingScreenshotMapView: View? = null
     private var pendingScreenshotMapLayoutListener: View.OnLayoutChangeListener? = null
     private var pendingScreenshotMapAttachListener: View.OnAttachStateChangeListener? = null
+    private var pendingScreenshotMapLoaded = false
+    private var pendingScreenshotCameraIdle = false
+    private var pendingScreenshotSnapshotStarted = false
     private var getMoviesOperationExecutor: OperationExecutor? = null
 
     protected var stageId: Long? = null
@@ -671,7 +674,21 @@ abstract class BaseFragmentTrackEdit : FragmentBase(), GoogleMap.OnMarkerDragLis
                     uiSettings.isMapToolbarEnabled = false
                     setOnMarkerDragListener(this@BaseFragmentTrackEdit)
                     setOnMarkerClickListener(this@BaseFragmentTrackEdit)
-                    if (!MapRenderingMode.screenshotMode) {
+                    if (MapRenderingMode.screenshotMode) {
+                        setOnMapLoadedCallback {
+                            if (pendingScreenshotMap === load) {
+                                pendingScreenshotMapLoaded = true
+                                doAfterMapLoaded()
+                                captureScreenshotMapWhenReady(mapFragment.view, this, load)
+                            }
+                        }
+                        setOnCameraIdleListener {
+                            if (pendingScreenshotMap === load) {
+                                pendingScreenshotCameraIdle = true
+                                captureScreenshotMapWhenReady(mapFragment.view, this, load)
+                            }
+                        }
+                    } else {
                         setOnMapLoadedCallback { doAfterMapLoaded() }
                     }
                 }
@@ -679,7 +696,6 @@ abstract class BaseFragmentTrackEdit : FragmentBase(), GoogleMap.OnMarkerDragLis
                 fillMask(id)
                 setUpLocationClientIfNeeded()
                 if (MapRenderingMode.screenshotMode) {
-                    doAfterMapLoaded()
                     val mapView = checkNotNull(mapFragment.view) { "Edit map view disappeared before screenshot capture" }
                     snapshotMapWhenLaidOut(mapView, googleMap, load)
                 }
@@ -703,46 +719,56 @@ abstract class BaseFragmentTrackEdit : FragmentBase(), GoogleMap.OnMarkerDragLis
     protected open fun doAfterMapLoaded() = Unit
 
     private fun snapshotMapWhenLaidOut(mapView: View, googleMap: GoogleMap, load: Any) {
-        fun captureWhenReady() {
-            if (pendingScreenshotMap !== load) {
-                return
-            }
-            if (!mapView.isAttachedToWindow || mapView.width <= 0 || mapView.height <= 0) {
-                return
-            }
-
-            pendingScreenshotMapLayoutListener?.let(mapView::removeOnLayoutChangeListener)
-            pendingScreenshotMapAttachListener?.let(mapView::removeOnAttachStateChangeListener)
-            pendingScreenshotMapView = null
-            pendingScreenshotMapLayoutListener = null
-            pendingScreenshotMapAttachListener = null
-
-            googleMap.snapshot {
-                if (pendingScreenshotMap === load) {
-                    checkNotNull(it) { "Edit map renderer did not produce a snapshot" }
-                    finishScreenshotMap()
-                }
-            }
-        }
-
         pendingScreenshotMapView = mapView
         pendingScreenshotMapLayoutListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            captureWhenReady()
+            captureScreenshotMapWhenReady(mapView, googleMap, load)
         }
         pendingScreenshotMapAttachListener = object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(view: View) {
-                captureWhenReady()
+                captureScreenshotMapWhenReady(mapView, googleMap, load)
             }
 
             override fun onViewDetachedFromWindow(view: View) = Unit
         }
         mapView.addOnLayoutChangeListener(pendingScreenshotMapLayoutListener)
         mapView.addOnAttachStateChangeListener(pendingScreenshotMapAttachListener)
-        captureWhenReady()
+        captureScreenshotMapWhenReady(mapView, googleMap, load)
+    }
+
+    private fun captureScreenshotMapWhenReady(mapView: View?, googleMap: GoogleMap, load: Any) {
+        if (
+            pendingScreenshotMap !== load ||
+            !pendingScreenshotMapLoaded ||
+            !pendingScreenshotCameraIdle ||
+            pendingScreenshotSnapshotStarted
+        ) {
+            return
+        }
+
+        val view = mapView ?: return
+        if (!view.isAttachedToWindow || view.width <= 0 || view.height <= 0) {
+            return
+        }
+
+        pendingScreenshotSnapshotStarted = true
+        pendingScreenshotMapLayoutListener?.let(view::removeOnLayoutChangeListener)
+        pendingScreenshotMapAttachListener?.let(view::removeOnAttachStateChangeListener)
+        pendingScreenshotMapView = null
+        pendingScreenshotMapLayoutListener = null
+        pendingScreenshotMapAttachListener = null
+
+        googleMap.snapshot {
+            if (pendingScreenshotMap === load) {
+                checkNotNull(it) { "Edit map renderer did not produce a snapshot" }
+                finishScreenshotMap()
+            }
+        }
     }
 
     private fun finishScreenshotMap() {
         if (pendingScreenshotMap != null) {
+            map?.setOnMapLoadedCallback(null)
+            map?.setOnCameraIdleListener(null)
             pendingScreenshotMapView?.let { view ->
                 pendingScreenshotMapLayoutListener?.let(view::removeOnLayoutChangeListener)
                 pendingScreenshotMapAttachListener?.let(view::removeOnAttachStateChangeListener)
@@ -750,6 +776,9 @@ abstract class BaseFragmentTrackEdit : FragmentBase(), GoogleMap.OnMarkerDragLis
             pendingScreenshotMapView = null
             pendingScreenshotMapLayoutListener = null
             pendingScreenshotMapAttachListener = null
+            pendingScreenshotMapLoaded = false
+            pendingScreenshotCameraIdle = false
+            pendingScreenshotSnapshotStarted = false
             pendingScreenshotMap = null
             MapIdlingResource.decrement()
         }
