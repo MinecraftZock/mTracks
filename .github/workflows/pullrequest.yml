@@ -84,7 +84,7 @@ jobs:
           api: ${{ matrix.api }}
           tag: ${{ matrix.tag }}
           abi: ${{ matrix.abi }}
-          cmdOptions: -noaudio -no-boot-anim -no-window -metrics-collection
+          cmdOptions: -noaudio -no-boot-anim -no-window -metrics-collection -gpu swiftshader
           disableAnimations: true
           bootTimeout: 120 # 2 minutes
       - name: Archive screenshots ${{ matrix.flavor }} ${{ matrix.emulatorApi }}
