@@ -15,6 +15,8 @@ class MxInfoService : AbstractMxInfoService(false) {
             try {
                 return super.onStartCommand(intent, flags, startId)
             } catch (e: android.app.ForegroundServiceStartNotAllowedException) {
+                ImportIdlingResource.diagnostics.updatePhase("starting sync service")
+                ImportIdlingResource.diagnostics.fail(e)
                 Timber.w("MxInfoService cannot start foreground from background, stopping")
                 stopSelf()
                 return START_NOT_STICKY
