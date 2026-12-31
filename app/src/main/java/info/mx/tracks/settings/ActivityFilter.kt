@@ -68,6 +68,19 @@ class ActivityFilter : ActivityBase() {
             insets
         }
 
+        // Keep the fixed bottom count bar above the navigation bar.
+        val bottomLayout = findViewById<View>(R.id.filter_layout_bottom)
+        ViewCompat.setOnApplyWindowInsetsListener(bottomLayout) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(
+                0,
+                0,
+                0,
+                systemBars.bottom
+            )
+            insets
+        }
+
         prefs = MxPreferences.instance
         val spinnerAdapter = ArrayAdapterRightAlign.createFromResource(this, R.array.location_list, R.layout.spinner_right)
         spinnerAdapter.setDropDownViewResource(R.layout.spinner_item_right)
