@@ -14,6 +14,10 @@ abstract class FragmentMapBase : FragmentBase() {
     private var mapFragment: SupportMapFragment? = null
     private var pendingMapLoad: Any? = null
     private var mapLoaded = false
+    private var cameraIdle = false
+    private var mapContentStarted = false
+    private var mapContentLoaded = false
+    private var pendingMapScreenshotMode = false
     protected var map: GoogleMap? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -40,6 +44,10 @@ abstract class FragmentMapBase : FragmentBase() {
         val fragment = checkNotNull(mapFragment) { "Cannot load map without a SupportMapFragment" }
         val load = Any()
         pendingMapLoad = load
+        pendingMapScreenshotMode = MapRenderingMode.screenshotMode
+        cameraIdle = false
+        mapContentStarted = false
+        mapContentLoaded = false
         MapIdlingResource.increment()
         fragment.getExtendedMapAsync(object : OnMapReadyCallback {
             override fun onMapReady(googleMap: GoogleMap) {
@@ -48,35 +56,77 @@ abstract class FragmentMapBase : FragmentBase() {
                     return
                 }
                 map = googleMap
-                if (!MapRenderingMode.screenshotMode) {
-                    googleMap.setOnMapLoadedCallback(object : GoogleMap.OnMapLoadedCallback {
-                        override fun onMapLoaded() {
-                            if (pendingMapLoad !== load) {
-                                return
-                            }
-                            mapLoaded = true
+                googleMap.setOnMapLoadedCallback(object : GoogleMap.OnMapLoadedCallback {
+                    override fun onMapLoaded() {
+                        if (pendingMapLoad !== load) {
+                            return
+                        }
+                        mapLoaded = true
+                        if (pendingMapScreenshotMode) {
+                            startMapContentIfReady(load)
+                        } else {
+                            mapContentStarted = true
                             this@FragmentMapBase.onMapLoaded()
+                        }
+                    }
+                })
+                if (pendingMapScreenshotMode) {
+                    googleMap.setOnCameraMoveStartedListener(object : GoogleMap.OnCameraMoveStartedListener {
+                        override fun onCameraMoveStarted(reason: Int) {
+                            if (pendingMapLoad === load) {
+                                cameraIdle = false
+                            }
+                        }
+                    })
+                    googleMap.setOnCameraIdleListener(object : GoogleMap.OnCameraIdleListener {
+                        override fun onCameraIdle() {
+                            if (pendingMapLoad === load) {
+                                cameraIdle = true
+                                startMapContentIfReady(load)
+                                finishMapLoadIfReady()
+                            }
                         }
                     })
                 }
                 setUpMap()
-                if (MapRenderingMode.screenshotMode) {
-                    mapLoaded = true
-                    this@FragmentMapBase.onMapLoaded()
-                }
             }
         })
     }
 
+    private fun startMapContentIfReady(load: Any) {
+        if (pendingMapLoad === load && mapLoaded && cameraIdle && !mapContentStarted) {
+            mapContentStarted = true
+            onMapLoaded()
+        }
+    }
+
     private fun finishMapLoad() {
         if (pendingMapLoad != null) {
+            if (pendingMapScreenshotMode) {
+                map?.setOnMapLoadedCallback(object : GoogleMap.OnMapLoadedCallback {
+                    override fun onMapLoaded() = Unit
+                })
+                map?.setOnCameraMoveStartedListener(object : GoogleMap.OnCameraMoveStartedListener {
+                    override fun onCameraMoveStarted(reason: Int) = Unit
+                })
+                map?.setOnCameraIdleListener(object : GoogleMap.OnCameraIdleListener {
+                    override fun onCameraIdle() = Unit
+                })
+            }
             pendingMapLoad = null
             MapIdlingResource.decrement()
         }
     }
 
     protected fun finishMapContentLoad() {
-        if (mapLoaded) {
+        if (mapLoaded && mapContentStarted) {
+            mapContentLoaded = true
+            finishMapLoadIfReady()
+        }
+    }
+
+    private fun finishMapLoadIfReady() {
+        if (mapContentLoaded && (!pendingMapScreenshotMode || cameraIdle)) {
             finishMapLoad()
         }
     }
@@ -89,6 +139,10 @@ abstract class FragmentMapBase : FragmentBase() {
         map = null
         mapFragment = null
         mapLoaded = false
+        cameraIdle = false
+        mapContentStarted = false
+        mapContentLoaded = false
+        pendingMapScreenshotMode = false
         super.onDestroyView()
     }
 
