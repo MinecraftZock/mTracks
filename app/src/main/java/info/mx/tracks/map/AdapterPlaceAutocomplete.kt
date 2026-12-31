@@ -176,6 +176,8 @@ class AdapterPlaceAutocomplete(
             Place.Field.INTERNATIONAL_PHONE_NUMBER,
             Place.Field.WEBSITE_URI,
             Place.Field.LOCATION,
+            // The custom photo viewer still needs metadata; the replacement is Places UI Kit.
+            @Suppress("DEPRECATION")
             Place.Field.PHOTO_METADATAS,
             Place.Field.RATING
         )

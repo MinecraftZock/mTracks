@@ -209,7 +209,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
         // Register for activity result using modern API
         filterLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             // Reload tracks after returning from filter
-            loaderManager.restartLoader(LOADER_TRACKS, null, this)
+            LoaderManager.getInstance(this).restartLoader(LOADER_TRACKS, null, this)
         }
 
         // Register for location permissions result
@@ -296,7 +296,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
             }
             viewFilterActive!!.visibility = if (QueryHelper.isFiltered) View.VISIBLE else View.GONE
             if (this@BaseFragmentMap.isAdded && this@BaseFragmentMap.map != null) {
-                this@BaseFragmentMap.loaderManager.restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
+                LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
             }
         }
 
@@ -399,7 +399,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
             slidingDrawer!!.setPanelState(PanelState.ANCHORED)
         } else if (visible == View.GONE) {
             slidingDrawer!!.setPanelState(PanelState.HIDDEN)
-            loaderManager.destroyLoader(LOADER_ROUTE)
+            LoaderManager.getInstance(this).destroyLoader(LOADER_ROUTE)
             currId = 0
         }
     }
@@ -493,7 +493,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
             searchView!!.visibility = View.VISIBLE
         }
         if (isAdded) {
-            loaderManager.initLoader(LOADER_TRACKS, null, this)
+            LoaderManager.getInstance(this).initLoader(LOADER_TRACKS, null, this)
             if (interestLatLng != null) {
                 zoomToInterestLocation()
             }
@@ -525,7 +525,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
     }
 
     private fun openTrackInSlider(id: Long) {
-        headerView!!.showTrackDetail(id, loaderManager)
+        headerView!!.showTrackDetail(id, LoaderManager.getInstance(this))
         if (activity != null) {
             requireActivity().invalidateOptionsMenu()
         }
@@ -546,7 +546,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
         currId = id
         val bundle = Bundle()
         bundle.putLong(TRACK_CLIENT_ID, id)
-        loaderManager.restartLoader(LOADER_ROUTE, bundle, this)
+        LoaderManager.getInstance(this).restartLoader(LOADER_ROUTE, bundle, this)
     }
 
     private fun openPlaceInSlider(mxPlace: MxPlace) {
@@ -569,7 +569,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
     }
 
     protected open fun openStageInSlider(id: Long) {
-        headerView!!.showStageDetail(id, loaderManager)
+        headerView!!.showStageDetail(id, LoaderManager.getInstance(this))
         if (activity != null) {
             requireActivity().invalidateOptionsMenu()
         }
@@ -703,14 +703,14 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
                         if (txt.isEmpty() && srcText != "") {
                             Timber.d("reset text")
                             srcText = ""
-                            loaderManager.destroyLoader(LOADER_TRACKS)
-                            loaderManager.restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
+                            LoaderManager.getInstance(this@BaseFragmentMap).destroyLoader(LOADER_TRACKS)
+                            LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
                         } else if (txt.length >= MIN_TEXT_SEARCH_LENGTH) {
                             Timber.d("set:$txt")
                             val bundle = Bundle()
                             bundle.putString(SEARCH_TEXT, txt)
-                            loaderManager.destroyLoader(LOADER_TRACKS)
-                            loaderManager.restartLoader(LOADER_TRACKS, bundle, this@BaseFragmentMap)
+                            LoaderManager.getInstance(this@BaseFragmentMap).destroyLoader(LOADER_TRACKS)
+                            LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, bundle, this@BaseFragmentMap)
                             srcText = txt
                         }
                         inPlaceSearch = false
@@ -727,7 +727,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
 
                         inPlaceSearch = true
                         //show all tracks
-                        loaderManager.restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
+                        LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
                         return false
                     }
                 })
@@ -738,7 +738,7 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
                         val cameraUpdate = CameraUpdateFactory.newCameraPosition(it)
                         map!!.animateCamera(cameraUpdate)
                         Timber.d("animateCameraSave %s", savePos)
-                        loaderManager.restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
+                        LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
                     }
                     setSearchListVisibility(View.GONE)
                     inPlaceSearch = false
@@ -765,11 +765,11 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
                                     map!!.animateCamera(cameraUpdate)
                                 }
                                 Timber.d("animateCameraSave2 %s", savePos)
-                                loaderManager.restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
+                                LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
                             }
                         } else {
                             closeSearch()
-                            loaderManager.restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
+                            LoaderManager.getInstance(this@BaseFragmentMap).restartLoader(LOADER_TRACKS, null, this@BaseFragmentMap)
                         }
 
                     }
@@ -1043,18 +1043,18 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
     override fun onMapButtonStageClicked() {
         val show = binding.mapButtonsOverlay.toggleStageShow()
         if (show) {
-            loaderManager.restartLoader(LOADER_STAGE, null, this)
+            LoaderManager.getInstance(this).restartLoader(LOADER_STAGE, null, this)
         } else {
-            loaderManager.destroyLoader(LOADER_STAGE)
+            LoaderManager.getInstance(this).destroyLoader(LOADER_STAGE)
         }
     }
 
     override fun onMapButtonTracksClicked() {
         val show = binding.mapButtonsOverlay.toggleTracksShow()
         if (show) {
-            loaderManager.initLoader(LOADER_TRACKS, null, this)
+            LoaderManager.getInstance(this).initLoader(LOADER_TRACKS, null, this)
         } else {
-            loaderManager.destroyLoader(LOADER_TRACKS)
+            LoaderManager.getInstance(this).destroyLoader(LOADER_TRACKS)
         }
     }
 

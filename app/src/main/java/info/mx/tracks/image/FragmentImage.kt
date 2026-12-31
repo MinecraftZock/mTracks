@@ -30,7 +30,7 @@ class FragmentImage : Fragment(), LoaderManager.LoaderCallbacks<Cursor> {
         _binding = FragmentImageSliderBinding.inflate(inflater, container, false)
         val view = binding.root
         imageRestId = requireArguments().getLong(ActivityBaseImageSlider.IMAGE_ID, 0)
-        loaderManager.initLoader(LOADER_PICTURE_FULL_SIZE, null, this)
+        LoaderManager.getInstance(this).initLoader(LOADER_PICTURE_FULL_SIZE, null, this)
         return view
     }
 
@@ -104,7 +104,7 @@ class FragmentImage : Fragment(), LoaderManager.LoaderCallbacks<Cursor> {
 
         // Stop loading file changes
         if (pictureShown) {
-            loaderManager.destroyLoader(LOADER_PICTURE_FULL_SIZE)
+            LoaderManager.getInstance(this).destroyLoader(LOADER_PICTURE_FULL_SIZE)
         }
     }
 

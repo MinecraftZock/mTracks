@@ -52,6 +52,7 @@ class FragmentEvent : FragmentUpDown(), LoaderManager.LoaderCallbacks<Cursor> {
         return view
     }
 
+    @Deprecated("Retained for legacy Fragment menu dispatch")
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             android.R.id.home -> {

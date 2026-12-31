@@ -148,11 +148,11 @@ abstract class ActivityBaseImageSlider : AppCompatActivity(), LoaderManager.Load
         // Proactively check storage and cleanup old cached images if needed
         StorageCleanupManager.checkAndCleanupIfNeeded(this)
 
-        supportLoaderManager.initLoader(LOADER_PICTURE_THUMBS, null, this)
+        LoaderManager.getInstance(this).initLoader(LOADER_PICTURE_THUMBS, null, this)
     }
 
     public override fun onPause() {
-        supportLoaderManager.destroyLoader(LOADER_PICTURE_THUMBS)
+        LoaderManager.getInstance(this).destroyLoader(LOADER_PICTURE_THUMBS)
         super.onPause()
     }
 
@@ -241,7 +241,7 @@ abstract class ActivityBaseImageSlider : AppCompatActivity(), LoaderManager.Load
     }
 
     protected fun restartThumbsLoader() {
-        supportLoaderManager.restartLoader(LOADER_PICTURE_THUMBS, null, this)
+        LoaderManager.getInstance(this).restartLoader(LOADER_PICTURE_THUMBS, null, this)
     }
 
     override fun onImageItemClick(position: Int, imageRestId: Long) {
