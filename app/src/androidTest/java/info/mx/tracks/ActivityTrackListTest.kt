@@ -23,6 +23,7 @@ import info.mx.tracks.base.BaseSyncTest
 import info.mx.tracks.tracklist.ActivityTrackList
 import org.hamcrest.Matchers
 import org.hamcrest.Matchers.allOf
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +87,36 @@ class ActivityTrackListTest : BaseSyncTest<ActivityTrackList>() {
         Thread.sleep(1000)
         onView(isRoot())
             .perform(captureToBitmap { bitmap: Bitmap -> bitmap.writeToTestStorage("${javaClass.simpleName}_${nameRule.methodName}-scroll-40") })
+    }
+
+    @Test
+    fun trackNamesAreSortedWithoutCaseSensitivity() {
+        startActivity<ActivityTrackList>()
+
+        val names = mutableListOf<String>()
+        onView(allOf(withId(R.id.list_overview), withParent(isDisplayed()))).check { view, error ->
+            if (error != null) throw error
+            val adapter = (view as ListView).adapter as CursorAdapter
+            val cursor = requireNotNull(adapter.cursor) { "Track list has not loaded" }
+            val position = cursor.position
+            try {
+                cursor.moveToPosition(-1)
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(cursor.getColumnIndexOrThrow(TracksGesSum.TRACKNAME))
+                    if (name.all { it.code < 128 }) {
+                        names.add(name)
+                    }
+                }
+            } finally {
+                cursor.moveToPosition(position)
+            }
+        }
+
+        assertEquals(
+            "Track names should be alphabetically sorted regardless of case",
+            names.sortedWith(String.CASE_INSENSITIVE_ORDER),
+            names
+        )
     }
 
     @Test

@@ -3,9 +3,13 @@ package info.mx.tracks
 import android.graphics.Bitmap
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.IdlingRegistry
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.gms.maps.GoogleMap
+import com.google.android.gms.maps.model.Marker
 import com.robotoworks.mechanoid.db.SQuery
 import info.mx.core_generated.prefs.MxPreferences
 import info.mx.core_generated.sqlite.MxInfoDBContract.Tracks
@@ -70,6 +74,18 @@ class TrackEditMarkerTest : BaseSyncTest<ActivityTrackEdit>() {
                 }
                 val capture = captureMapSnapshot(requireNotNull(actualMap.get()))
                 assertTrue("Edit map snapshot did not contain the track marker", containsRedMarker(capture))
+                val clickedMarker = AtomicReference<Marker>()
+                actualMap.get().setOnMarkerClickListener { marker ->
+                    clickedMarker.set(marker)
+                    false
+                }
+                onView(withId(R.id.map_edit)).perform(click())
+                val marker = requireNotNull(clickedMarker.get()) { "Edit map marker was not clickable" }
+                assertEquals(
+                    InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.stage_longclick),
+                    marker.title
+                )
+                assertTrue("Marker info window must be visible", marker.isInfoWindowShown)
                 requireNotNull(activityScenario).close()
                 activityScenario = null
                 Espresso.onIdle()
