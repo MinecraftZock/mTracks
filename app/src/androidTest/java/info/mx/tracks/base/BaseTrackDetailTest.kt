@@ -14,6 +14,8 @@ import androidx.test.espresso.IdlingRegistry
 import androidx.test.espresso.UiController
 import androidx.test.espresso.ViewAction
 import androidx.test.espresso.action.ViewActions.*
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -125,6 +127,8 @@ abstract class BaseTrackDetailTest(private val restTrackId: Long) : BaseSyncTest
 
         // edit
         onView(withId(R.id.menu_track_edit)).perform(click())
+        Espresso.onIdle()
+        onView(withId(R.id.scrollviewEdit)).check(matches(isDisplayed()))
         onView(isRoot())
             .perform(captureToBitmap { bitmap: Bitmap -> bitmap.writeToTestStorage("${javaClass.simpleName}_${nameRule.methodName}-editTop") })
         onView(withId(R.id.scrollviewEdit)).perform(object : ViewAction {
@@ -137,6 +141,7 @@ abstract class BaseTrackDetailTest(private val restTrackId: Long) : BaseSyncTest
                 uiController.loopMainThreadUntilIdle()
             }
         })
+        Espresso.onIdle()
         onView(isRoot())
             .perform(captureToBitmap { bitmap: Bitmap -> bitmap.writeToTestStorage("${javaClass.simpleName}_${nameRule.methodName}-editBottom") })
         Espresso.pressBack()

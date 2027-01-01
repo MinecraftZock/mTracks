@@ -944,11 +944,17 @@ abstract class BaseFragmentMap : FragmentMapBase(), MapOverlayButtonsListener, L
                         if (map === currentMap) {
                             if (batchScreenshotClusters) {
                                 updateClustering(true)
-                                currentMap.snapshot(object : GoogleMap.SnapshotReadyCallback {
-                                    override fun onSnapshotReady(bitmap: android.graphics.Bitmap?) {
-                                        finishMapContentLoad()
+                                // ClusterRefresher posts its updates to the main queue.
+                                Handler(Looper.getMainLooper()).post {
+                                    if (map === currentMap) {
+                                        currentMap.snapshot(object : GoogleMap.SnapshotReadyCallback {
+                                            override fun onSnapshotReady(bitmap: android.graphics.Bitmap?) {
+                                                checkNotNull(bitmap) { "Map renderer did not produce a snapshot" }
+                                                finishMapContentLoad()
+                                            }
+                                        })
                                     }
-                                })
+                                }
                             } else {
                                 finishMapContentLoad()
                             }
