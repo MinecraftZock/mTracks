@@ -143,7 +143,7 @@ class AdapterPlaceAutocomplete(
             .setLocationBias(bounds)
             //.setLocationRestriction(bounds)
             //.setCountry("au")
-            .setTypesFilter(listOf(PlaceTypes.ADDRESS))
+            .setTypesFilter(listOf(PlaceTypes.STREET_ADDRESS))
             .setSessionToken(token)
             .setQuery(search)
             .build()
