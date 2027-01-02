@@ -359,7 +359,12 @@ class FragmentTrackList : FragmentBase(), LoaderManager.LoaderCallbacks<Cursor> 
                         table = AbstractMxInfoDBOpenHelper.Sources.TRACKS_GES_SUM,
                     )
                 }
-                return query.createSupportLoader(TracksGesSum.CONTENT_URI, null, order)
+                val sortOrder = if (order == TracksGesSum.TRACKNAME.lowercase(Locale.getDefault())) {
+                    "$order COLLATE NOCASE"
+                } else {
+                    order
+                }
+                return query.createSupportLoader(TracksGesSum.CONTENT_URI, null, sortOrder)
             }
 
             else -> throw Exception("Importstatus removed")
